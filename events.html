@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Land — Attendance</title>
+  <style>
+    :root {
+      --brand:         #4f46e5;
+      --brand-light:   #ede9fe;
+      --confirmed:     #059669;
+      --confirmed-bg:  #d1fae5;
+      --tentative:     #d97706;
+      --tentative-bg:  #fef3c7;
+      --declined:      #dc2626;
+      --declined-bg:   #fee2e2;
+      --pending:       #6b7280;
+      --pending-bg:    #f3f4f6;
+      --surface:       #ffffff;
+      --bg:            #f8fafc;
+      --text:          #111827;
+      --muted:         #6b7280;
+      --border:        #e5e7eb;
+      --radius:        14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--brand);
+      color: #fff;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.02em; }
+    header p  { font-size: 0.8125rem; opacity: 0.75; margin-top: 1px; }
+    .header-date {
+      background: rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 8px 14px;
+      text-align: right;
+      font-size: 0.8125rem;
+      line-height: 1.3;
+    }
+    .header-date strong { font-size: 1.1rem; font-weight: 700; display: block; }
+
+    /* ── Alert banner ── */
+    .alert {
+      background: #fffbeb;
+      border-bottom: 1px solid #fde68a;
+      padding: 12px 32px;
+      font-size: 0.875rem;
+      color: #92400e;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .alert strong { font-weight: 700; }
+
+    /* ── Main layout ── */
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 24px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ── Event card ── */
+    .event-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+    .event-card.urgent {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-light), 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    /* Card header */
+    .card-head {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      justify-content: space-between;
+    }
+    .card-title { font-size: 1.0625rem; font-weight: 700; }
+    .card-meta  { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 2px 10px;
+      font-size: 0.78125rem;
+      color: var(--muted);
+    }
+    .urgent-badge {
+      flex-shrink: 0;
+      background: var(--brand);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 100px;
+      white-space: nowrap;
+    }
+
+    /* RSVP stats row */
+    .rsvp-row {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+    .rsvp-cell {
+      flex: 1;
+      padding: 14px 8px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+    .rsvp-cell:last-child { border-right: none; }
+    .rsvp-num  { font-size: 1.875rem; font-weight: 800; line-height: 1; }
+    .rsvp-lbl  { font-size: 0.71875rem; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .rsvp-num.c { color: var(--confirmed); }
+    .rsvp-num.t { color: var(--tentative); }
+    .rsvp-num.d { color: var(--declined);  }
+    .rsvp-num.p { color: var(--pending);   }
+
+    /* Progress bar */
+    .prog {
+      height: 4px;
+      display: flex;
+      background: var(--pending-bg);
+    }
+    .prog span { height: 100%; display: block; }
+    .prog .c { background: var(--confirmed); }
+    .prog .t { background: var(--tentative); }
+    .prog .d { background: var(--declined);  }
+
+    /* Attendee sections */
+    .attendee-wrap { padding: 16px 24px; }
+    .att-section { margin-bottom: 14px; }
+    .att-section:last-child { margin-bottom: 0; }
+    .att-toggle {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      margin-bottom: 7px;
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 0;
+      text-align: left;
+    }
+    .att-toggle:hover { color: var(--text); }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.c { background: var(--confirmed); }
+    .dot.t { background: var(--tentative); }
+    .dot.d { background: var(--declined);  }
+    .dot.p { background: var(--pending);   }
+    .caret { margin-left: auto; font-size: 0.625rem; transition: transform .15s; }
+    .caret.open { transform: rotate(0deg); }
+    .caret.shut { transform: rotate(-90deg); }
+    .att-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .att-chips.hidden { display: none; }
+    .chip {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 100px;
+      font-size: 0.78125rem;
+      font-weight: 500;
+    }
+    .chip.c { background: var(--confirmed-bg); color: #065f46; }
+    .chip.t { background: var(--tentative-bg); color: #92400e; }
+    .chip.d { background: var(--declined-bg);  color: #991b1b; text-decoration: line-through; opacity: 0.7; }
+    .chip.p { background: var(--pending-bg);   color: var(--pending); }
+
+    footer {
+      text-align: center;
+      padding: 0 24px 32px;
+      color: var(--muted);
+      font-size: 0.78125rem;
+    }
+
+    @media (max-width: 600px) {
+      header { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .alert { padding: 12px 16px; }
+      main { padding: 20px 12px 40px; }
+      .card-head { flex-direction: column; }
+      .rsvp-num { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Product Land</h1>
+    <p>Attendance dashboard</p>
+  </div>
+  <div class="header-date">
+    <strong>Sun 25 May 2026</strong>
+    Updated now
+  </div>
+</header>
+
+<div class="alert">
+  ⚡ <span><strong>Thursday's in-person event is in 3 days.</strong> 5 confirmed · 4 maybe · 26 haven't replied yet.</span>
+</div>
+
+<main id="app"></main>
+
+<footer>Pulled live from your Google Calendar · james@leancup.com</footer>
+
+<script>
+const NAMES = {
+  'mlarpent@gmail.com':             'Mathieu L',
+  'krishna.panicker@outlook.com':   'Krishna Panicker',
+  'prachi.garg81@gmail.com':        'Prachi Garg',
+  'faithmforster@gmail.com':        'Faith Forster',
+  'cal@zappistore.com':             'Cal',
+  'tomhazeldine@gmail.com':         'Tom Hazeldine',
+  'folletto@gmail.com':             'Davide Casali',
+  'claire.marello@gmail.com':       'Claire Marello',
+  'dmbowen@gmail.com':              'Dave Bowen',
+  'joe@bloomandwild.com':           'Joe (B&W)',
+  'mturska.pl@gmail.com':           'Monika Turska',
+  'chloe.fhc@gmail.com':            'Chloe HC',
+  'doronhallis@gmail.com':          'Doron Hallis',
+  'dave@davewascha.com':            'Dave Wascha',
+  'susana.videira.lopes@gmail.com': 'Susana VL',
+  'joe.tarragano@gmail.com':        'Joe Tarragano',
+  'liamdarmody@gmail.com':          'Liam Darmody',
+  'fernandadobal@gmail.com':        'Fernanda Dobal',
+  'nick.kenn@gmail.com':            'Nick Kenn',
+  'john.connolly@fixzr.com':        'John Connolly',
+  'ed.biden@gmail.com':             'Ed Biden',
+  'aktar.somalya@btinternet.com':   'Aktar Somalya',
+  'nrparvez@gmail.com':             'NR Parvez',
+  'toddmgreen@gmail.com':           'Todd Green',
+  'tccorfield@gmail.com':           'TC Corfield',
+  's.fikrat@gmail.com':             'S Fikrat',
+  'davekilleen@gmail.com':          'Dave Killeen',
+  'georgebarlow@me.com':            'George Barlow',
+  'rich@rwjones.info':              'Rich Jones',
+  'danajmassey@gmail.com':          'Dana Massey',
+  'amelia.waddington@gmail.com':    'Amelia Waddington',
+  'matt@mattlemay.com':             'Matt LeMay',
+  'ashishk10@gmail.com':            'Ashish K',
+  'randy@outofowls.com':            'Randy',
+  'leeannapitt@hotmail.com':        'Lee-Anna Pitt',
+  'david@productguy.us':            'David',
+  'tehyaohara@gmail.com':           "Tehya O'Hara",
+  'pauljackson2209@gmail.com':      'Paul Jackson',
+  'seward.richard@gmail.com':       'Richard Seward',
+  'sally.crimes@outlook.com':       'Sally Crimes',
+  'hello.saielle@icloud.com':       'Saielle',
+  'charlie@opteran.com':            'Charlie',
+  'prachi_garg@outlook.com':        'Prachi Garg',
+  'debbie.widjaja@gmail.com':       'Debbie Widjaja',
+  'nickpattinson1@gmail.com':       'Nick Pattinson',
+};
+
+function n(email) {
+  return NAMES[email] || email.split('@')[0].replace(/[._\d]+/g,' ').trim()
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
+const EVENTS = [
+  {
+    title:   'Product Land — May',
+    type:    '🏛️ In-person',
+    date:    'Thursday 28 May 2026',
+    time:    '6:00 – 9:00 pm BST',
+    loc:     'Techspace Goswell Road, 140 Goswell Rd, London EC1V 7DY',
+    urgent:  true,
+    c: ['mlarpent@gmail.com','krishna.panicker@outlook.com','prachi.garg81@gmail.com',
+        'faithmforster@gmail.com','cal@zappistore.com'],
+    t: ['tomhazeldine@gmail.com','folletto@gmail.com','claire.marello@gmail.com','dmbowen@gmail.com'],
+    d: ['joe@bloomandwild.com','mturska.pl@gmail.com','chloe.fhc@gmail.com',
+        'doronhallis@gmail.com','dave@davewascha.com','susana.videira.lopes@gmail.com'],
+    p: ['joe.tarragano@gmail.com','liamdarmody@gmail.com','fernandadobal@gmail.com',
+        'nick.kenn@gmail.com','john.connolly@fixzr.com','ed.biden@gmail.com',
+        'aktar.somalya@btinternet.com','nrparvez@gmail.com','toddmgreen@gmail.com',
+        'tccorfield@gmail.com','s.fikrat@gmail.com','davekilleen@gmail.com',
+        'georgebarlow@me.com','rich@rwjones.info','danajmassey@gmail.com',
+        'amelia.waddington@gmail.com','matt@mattlemay.com','ashishk10@gmail.com',
+        'randy@outofowls.com','leeannapitt@hotmail.com','david@productguy.us',
+        'tehyaohara@gmail.com','pauljackson2209@gmail.com','seward.richard@gmail.com',
+        'sally.crimes@outlook.com','hello.saielle@icloud.com'],
+  },
+  {
+    title:  'Product Land Watercooler',
+    type:   '💻 Zoom',
+    date:   'Friday 29 May 2026',
+    time:   '12:00 – 12:45 pm BST',
+    loc:    'Zoom · Meeting ID 72289075211 · Passcode 2FK9PJ',
+    urgent: false,
+    c: ['liamdarmody@gmail.com','john.connolly@fixzr.com','davekilleen@gmail.com','faithmforster@gmail.com'],
+    t: ['folletto@gmail.com','chloe.fhc@gmail.com','dmbowen@gmail.com','randy@outofowls.com','prachi_garg@outlook.com'],
+    d: ['claire.marello@gmail.com','joe@bloomandwild.com','ed.biden@gmail.com',
+        'mturska.pl@gmail.com','debbie.widjaja@gmail.com','danajmassey@gmail.com',
+        'dave@davewascha.com','susana.videira.lopes@gmail.com','david@productguy.us',
+        'cal@zappistore.com','matt@mattlemay.com'],
+    p: ['tomhazeldine@gmail.com','joe.tarragano@gmail.com','fernandadobal@gmail.com',
+        'nick.kenn@gmail.com','mlarpent@gmail.com','aktar.somalya@btinternet.com',
+        'nrparvez@gmail.com','toddmgreen@gmail.com','tccorfield@gmail.com',
+        's.fikrat@gmail.com','krishna.panicker@outlook.com','georgebarlow@me.com',
+        'rich@rwjones.info','doronhallis@gmail.com','amelia.waddington@gmail.com',
+        'ashishk10@gmail.com','charlie@opteran.com','seward.richard@gmail.com',
+        'sally.crimes@outlook.com','leeannapitt@hotmail.com','tehyaohara@gmail.com',
+        'hello.saielle@icloud.com'],
+  },
+  {
+    title:  'Product Land Watercooler',
+    type:   '💻 Zoom',
+    date:   'Friday 29 May 2026',
+    time:   '1:00 – 1:45 pm BST',
+    loc:    'Zoom · Meeting ID 72289075211 · Passcode 2FK9PJ',
+    urgent: false,
+    c: ['liamdarmody@gmail.com','ed.biden@gmail.com','mturska.pl@gmail.com',
+        'faithmforster@gmail.com','david@productguy.us','cal@zappistore.com'],
+    t: ['folletto@gmail.com','claire.marello@gmail.com','chloe.fhc@gmail.com',
+        'doronhallis@gmail.com','dave@davewascha.com','dmbowen@gmail.com','randy@outofowls.com'],
+    d: ['joe@bloomandwild.com','debbie.widjaja@gmail.com'],
+    p: ['tomhazeldine@gmail.com','joe.tarragano@gmail.com','fernandadobal@gmail.com',
+        'nick.kenn@gmail.com','john.connolly@fixzr.com','mlarpent@gmail.com',
+        'aktar.somalya@btinternet.com','nrparvez@gmail.com','toddmgreen@gmail.com',
+        'tccorfield@gmail.com','s.fikrat@gmail.com','davekilleen@gmail.com',
+        'krishna.panicker@outlook.com','georgebarlow@me.com','rich@rwjones.info',
+        'danajmassey@gmail.com','amelia.waddington@gmail.com','matt@mattlemay.com',
+        'ashishk10@gmail.com','nickpattinson1@gmail.com','susana.videira.lopes@gmail.com',
+        'tehyaohara@gmail.com','seward.richard@gmail.com','prachi_garg@outlook.com',
+        'sally.crimes@outlook.com','leeannapitt@hotmail.com','hello.saielle@icloud.com'],
+  },
+];
+
+function chips(emails, cls) {
+  return emails.map(e => `<span class="chip ${cls}">${n(e)}</span>`).join('');
+}
+
+function section(id, label, emails, cls, startOpen) {
+  const open = startOpen !== false;
+  return `
+    <div class="att-section">
+      <button class="att-toggle" onclick="toggle('${id}')">
+        <span class="dot ${cls}"></span>
+        <span>${label} <span style="font-weight:400">(${emails.length})</span></span>
+        <span class="caret ${open ? 'open' : 'shut'}" id="caret-${id}">▾</span>
+      </button>
+      <div class="att-chips${open ? '' : ' hidden'}" id="list-${id}">
+        ${chips(emails, cls)}
+      </div>
+    </div>`;
+}
+
+function card(ev, idx) {
+  const total = ev.c.length + ev.t.length + ev.d.length + ev.p.length;
+  const pct = x => ((x / total) * 100).toFixed(2) + '%';
+  return `
+    <div class="event-card${ev.urgent ? ' urgent' : ''}">
+      <div class="card-head">
+        <div>
+          <div class="card-title">${ev.title}</div>
+          <div class="card-meta">
+            <span class="meta-pill">${ev.type}</span>
+            <span class="meta-pill">📅 ${ev.date}</span>
+            <span class="meta-pill">🕐 ${ev.time}</span>
+            <span class="meta-pill">📍 ${ev.loc}</span>
+          </div>
+        </div>
+        ${ev.urgent ? '<span class="urgent-badge">This Thursday</span>' : ''}
+      </div>
+      <div class="rsvp-row">
+        <div class="rsvp-cell"><div class="rsvp-num c">${ev.c.length}</div><div class="rsvp-lbl">Going</div></div>
+        <div class="rsvp-cell"><div class="rsvp-num t">${ev.t.length}</div><div class="rsvp-lbl">Maybe</div></div>
+        <div class="rsvp-cell"><div class="rsvp-num d">${ev.d.length}</div><div class="rsvp-lbl">Declined</div></div>
+        <div class="rsvp-cell"><div class="rsvp-num p">${ev.p.length}</div><div class="rsvp-lbl">No reply</div></div>
+      </div>
+      <div class="prog">
+        <span class="c" style="width:${pct(ev.c.length)}"></span>
+        <span class="t" style="width:${pct(ev.t.length)}"></span>
+        <span class="d" style="width:${pct(ev.d.length)}"></span>
+      </div>
+      <div class="attendee-wrap">
+        ${section('c'+idx, 'Going',     ev.c, 'c', true)}
+        ${section('t'+idx, 'Maybe',     ev.t, 't', true)}
+        ${section('d'+idx, 'Declined',  ev.d, 'd', true)}
+        ${section('p'+idx, 'No reply',  ev.p, 'p', false)}
+      </div>
+    </div>`;
+}
+
+document.getElementById('app').innerHTML = EVENTS.map(card).join('');
+
+function toggle(id) {
+  const list  = document.getElementById('list-' + id);
+  const caret = document.getElementById('caret-' + id);
+  const open  = !list.classList.contains('hidden');
+  list.classList.toggle('hidden', open);
+  caret.classList.toggle('open', !open);
+  caret.classList.toggle('shut',  open);
+}
+</script>
+
+</body>
+</html>
